@@ -322,7 +322,7 @@ class MainActivity : AppCompatActivity() {
             return share.list(path).mapNotNull { info ->
                 val name = info.fileName
                 if (name == "." || name == ".." || name.isBlank()) null
-                else RemoteEntry(name, info.fileAttributes.contains(FileAttributes.FILE_ATTRIBUTE_DIRECTORY))
+                else RemoteEntry(name, (info.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value) != 0L)
             }.sortedWith(compareByDescending<RemoteEntry> { it.directory }.thenBy { it.name.lowercase() })
         } finally { try { share.close() } catch (_: Exception) {}; try { client.close() } catch (_: Exception) {} }
     }
@@ -387,7 +387,7 @@ class MainActivity : AppCompatActivity() {
                         val name = info.fileName
                         if (name == "." || name == ".." || name.isBlank()) return@forEach
                         val child = if (path.isEmpty()) name else "$path\\$name"
-                        val isDir = info.fileAttributes.contains(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                        val isDir = (info.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value) != 0L
                         if (isDir) walk(child, depth + 1)
                         else if (name.substringAfterLast('.', "").lowercase() in setOf("plt", "hpgl", "hpg", "zip")) {
                             val bytes = readRemoteFile(pair.second, child)
