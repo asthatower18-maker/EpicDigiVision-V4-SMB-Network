@@ -256,7 +256,7 @@ class MainActivity : AppCompatActivity() {
         prefs.getString("share", "EpicPLT") ?: "EpicPLT",
         prefs.getString("username", "") ?: "",
         "",
-        prefs.getString("domain", "") ?: ""
+        prefs.getString("domain", "CIPL-003355") ?: "CIPL-003355"
     )
 
     private fun showNetworkSettingsOrBrowse() {
@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             EditText(this).apply { hint = "Share name (e.g. EpicPLT)"; setText(c.share) },
             EditText(this).apply { hint = "Windows username"; setText(c.username) },
             EditText(this).apply { hint = "Windows password"; setText(c.password); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD },
-            EditText(this).apply { hint = "Domain (optional; leave blank for local PC)"; setText(c.domain) }
+            EditText(this).apply { hint = "Windows domain / PC name (e.g. CIPL-003355)"; setText(c.domain) }
         )
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(36, 8, 36, 0) }
         fields.forEach { box.addView(it) }
@@ -309,7 +309,20 @@ class MainActivity : AppCompatActivity() {
                 pair.second.close()
                 runOnUiThread { AlertDialog.Builder(this).setMessage("Connection successful. Windows shared folder is accessible.").setPositiveButton("OK", null).show() }
             } catch (e: Exception) {
-                runOnUiThread { AlertDialog.Builder(this).setTitle("SMB connection failed").setMessage(e.message ?: "Check PC IP, sharing, credentials and network firewall.").setPositiveButton("OK", null).show() }
+                val details = buildString {
+                    append(e.javaClass.simpleName)
+                    e.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+                    var cause = e.cause
+                    var depth = 0
+                    while (cause != null && depth < 4) {
+                        append("\nCaused by: ").append(cause.javaClass.simpleName)
+                        cause.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+                        cause = cause.cause
+                        depth++
+                    }
+                    append("\n\nCheck: PC IP 172.24.6.138, share EpicPLT, username saifulbappy, domain CIPL-003355, and TCP port 445.")
+                }
+                runOnUiThread { AlertDialog.Builder(this).setTitle("SMB connection failed").setMessage(details).setPositiveButton("OK", null).show() }
             } finally { try { client?.close() } catch (_: Exception) {} }
         }
     }
